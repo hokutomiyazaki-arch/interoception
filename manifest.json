@@ -1,0 +1,16 @@
+{
+  "name": "内受容覚 包括的テスト",
+  "short_name": "内受容覚テスト",
+  "description": "MAIA + 心拍感知テスト | 島皮質機能の包括的評価 | Functional Neuro Training",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "icons": [
+    {"src": "FNT512.png","sizes": "512x512","type": "image/png","purpose": "any maskable"},
+    {"src": "FNT512-transparent.png","sizes": "512x512","type": "image/png","purpose": "any"}
+  ],
+  "categories": ["health", "medical", "education"],
+  "lang": "ja"
+}
