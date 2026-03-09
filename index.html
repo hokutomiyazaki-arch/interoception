@@ -269,6 +269,16 @@ html,body{
 .handover-note strong{color:var(--text-hi);}
 .confirm-btn{width:100%;max-width:380px;padding:18px;font-size:18px;font-weight:800;border:none;border-radius:var(--r);cursor:pointer;letter-spacing:.04em;transition:transform .15s;font-family:'M PLUS Rounded 1c',sans-serif;}
 .confirm-btn:active{transform:scale(.97);}
+.back-btn{
+  width:100%;max-width:380px;padding:14px;
+  font-size:15px;font-weight:800;
+  border:2px solid var(--border);border-radius:var(--r);
+  background:transparent;color:var(--text-lo);
+  cursor:pointer;letter-spacing:.04em;transition:all .2s;
+  font-family:'M PLUS Rounded 1c','Hiragino Maru Gothic ProN',sans-serif;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.back-btn:active{background:var(--bg-card);color:var(--text-hi);}
 .cb-cyan{background:linear-gradient(135deg,var(--cyan),var(--blue));color:#fff;box-shadow:0 4px 16px rgba(6,182,212,.4);}
 .cb-purple{background:linear-gradient(135deg,var(--purple),#6366f1);color:#fff;box-shadow:0 4px 16px rgba(139,92,246,.4);}
 
@@ -538,6 +548,7 @@ html,body{
     </div>
     <div class="result-scores" id="maiaScores"></div>
     <div class="summary-box" id="maiaSummary"></div>
+    <button class="next-test-btn" id="btn-next-to-hb" style="display:none;margin:0 16px 14px;">❤️ 次へ：心拍感知テストへ進む →</button>
     <button class="retry-btn" id="btn-retry-maia">もう一度評価する</button>
     <button class="mode-btn" id="btn-to-mode-maia">← モード選択に戻る</button>
   </div>
@@ -634,6 +645,7 @@ html,body{
     </div>
     <div class="handover-note">入力後、<strong>実施者</strong>に端末を渡してください</div>
     <button class="confirm-btn cb-cyan" id="btn-subj-ok">確定 → 実施者へ渡す</button>
+    <button class="back-btn" id="btn-subj-back">← 試行をやり直す</button>
   </div>
   <div class="footer-cr">© Functional Neuro Training. All rights reserved.</div>
 </div>
@@ -661,6 +673,7 @@ html,body{
       </div>
     </div>
     <button class="confirm-btn cb-purple" id="btn-tester-ok">確定して次へ</button>
+    <button class="back-btn" id="btn-tester-back">← 被験者の入力に戻る</button>
   </div>
   <div class="footer-cr">© Functional Neuro Training. All rights reserved.</div>
 </div>
@@ -698,7 +711,9 @@ html,body{
       </div>
     </div>
   </div>
-  <button class="btn-fixed btn-blue" id="btn-retry-hb">もう一度テストする</button>
+  <button class="next-test-btn" id="btn-go-combined" style="display:none;margin:0 16px 14px;">🔲 内受容覚タイプを見る →</button>
+  <button class="retry-btn" id="btn-retry-hb" style="display:none;">もう一度テストする</button>
+  <button class="mode-btn" id="btn-to-mode-hb" style="display:none;">← モード選択に戻る</button>
   <div class="footer-cr">© Functional Neuro Training. All rights reserved.</div>
 </div>
 
@@ -925,7 +940,7 @@ const DURATIONS_BASE=[25,35,45,60];
 const N_TRIALS=4;
 
 // ========== 状態 ==========
-let appMode='both'; // 'maia'|'hb'|'both'
+window.appMode='both'; // 'maia'|'hb'|'both'
 let maiaAnswers=new Array(TOTAL).fill(null);
 let currentQ=0;
 let maiaScoresData=null;
@@ -982,12 +997,12 @@ document.getElementById('mc-both').addEventListener('click',()=>selectMode('both
 document.getElementById('mc-maia').addEventListener('click',()=>selectMode('maia'));
 document.getElementById('mc-hb').addEventListener('click',()=>selectMode('hb'));
 document.getElementById('btn-mode-start').addEventListener('click',()=>{
-  appMode=selectedMode;
+  window.appMode=selectedMode;
   resetAll();
-  if(appMode==='maia'){
+  if(window.window.appMode==='maia'){
     document.getElementById('maia-mode-notice').style.display='none';
     show('home-maia');
-  }else if(appMode==='hb'){
+  }else if(window.window.appMode==='hb'){
     document.getElementById('hb-mode-notice').style.display='none';
     show('home-hb');
   }else{
@@ -1029,7 +1044,7 @@ document.getElementById('prevBtn').addEventListener('click',()=>{if(currentQ>0){
 function finishMAIA(){
   document.getElementById('progFill').style.width='100%';
   maiaScoresData=calcMAIAScores();
-  if(appMode==='maia'){showMAIAResult();}
+  if(window.window.appMode==='maia'){showMAIAResult();}
   else{show('home-hb');}// 両方モード→心拍へ
 }
 
@@ -1064,10 +1079,26 @@ function showMAIAResult(){
   const kl=[{id:'attreg',n:'注意制御'},{id:'selfreg',n:'自己調整'},{id:'notworry',n:'過剰反応しない'},{id:'trusting',n:'身体への信頼'}];
   let kh='';kl.forEach(k=>{const v=sc[k.id];const it=interpretMAIA(v);kh+=`<div class="key-score-item"><span>${k.n}</span><strong class="col-${it.cls}">${v.toFixed(2)}</strong></div>`;});
   document.getElementById('maiaSummary').innerHTML=`<h3>総合サマリー</h3><p>全尺度の平均スコアは <strong style="color:var(--cyan);font-size:16px">${avg.toFixed(2)}</strong> ／5.0（<strong class="col-${avgIt.cls}">${avgIt.label}</strong>）</p><p style="margin-top:8px">精神健康との相関が強い4尺度：</p><div class="key-scores">${kh}</div>`;
+  // モードに応じてボタン表示を切り替え
+  const retryBtn=document.getElementById('btn-retry-maia');
+  const modeBtn=document.getElementById('btn-to-mode-maia');
+  const nextHbBtn=document.getElementById('btn-next-to-hb');
+  if(window.appMode==='both'){
+    retryBtn.style.display='none';
+    modeBtn.style.display='none';
+    nextHbBtn.style.display='block';
+  } else {
+    retryBtn.style.display='block';
+    modeBtn.style.display='block';
+    nextHbBtn.style.display='none';
+  }
   show('maia-result');
 }
 document.getElementById('btn-retry-maia').addEventListener('click',startMAIA);
 document.getElementById('btn-to-mode-maia').addEventListener('click',()=>{resetAll();show('mode-select');});
+document.getElementById('btn-next-to-hb').addEventListener('click',()=>{
+  show('home-hb');
+});
 
 // ========== 心拍テスト開始 ==========
 document.getElementById('btn-start-hb').addEventListener('click',()=>{
@@ -1117,6 +1148,13 @@ function showSubjectInput(){
 setupCounter('s-minus','s-plus','s-display',()=>S.sVal,v=>{S.sVal=v;});
 document.getElementById('btn-subj-ok').addEventListener('click',()=>{beepClick(true);S.counted.push(S.sVal);showTesterInput();});
 
+// 被験者画面 → 試行をやり直す（計測画面に戻り、同じ試行を再計測）
+document.getElementById('btn-subj-back').addEventListener('click',()=>{
+  beepClick(false);
+  // この試行の入力をリセットして計測画面に戻る
+  beginTrial();
+});
+
 // ========== 実施者入力 ==========
 function showTesterInput(){
   S.tVal=0;const n=S.trial+1;
@@ -1130,6 +1168,19 @@ setupCounter('t-minus','t-plus','t-display',()=>S.tVal,v=>{S.tVal=v;});
 document.getElementById('btn-tester-ok').addEventListener('click',()=>{
   beepClick(true);S.recorded.push(S.tVal);S.trial++;
   if(S.trial<N_TRIALS){beginTrial();}else{calcHBResult();}
+});
+
+// 実施者画面 → 被験者の入力に戻る（counted の最後を取り消し）
+document.getElementById('btn-tester-back').addEventListener('click',()=>{
+  beepClick(false);
+  // 被験者が入力した値を取り消してやり直し
+  S.sVal = S.counted.pop() || 0;
+  // 被験者入力画面を再表示（入力値を復元）
+  const n = S.trial + 1;
+  document.getElementById('s-display').value = S.sVal;
+  document.getElementById('subj-title').textContent = `試行 ${n}：感じた心拍数`;
+  document.getElementById('subj-desc').textContent = `試行 ${n}で感じた心拍数を入力してください。脈を触らずに感じた数です。`;
+  show('input-subject');
 });
 
 // ========== カウンター ==========
@@ -1164,11 +1215,11 @@ function calcHBResult(){
   }
   iaResult=iaSum/N_TRIALS;
 
-  if(appMode==='hb'){showHBResult(tias);}
+  if(window.window.appMode==='hb'){showHBResult(tias);}
   else{showHBResult(tias,true);} // 両方モード→統合へ
 }
 
-function showHBResult(tias,goToCombined=false){
+function showHBResult(tias){
   const ia=iaResult;
   document.getElementById('ia-val').textContent=ia.toFixed(3);
   let rankClass,rankTxt,color;
@@ -1192,21 +1243,24 @@ function showHBResult(tias,goToCombined=false){
   const termLines=tias.map((v,i)=>`試行${i+1}: 1 − |${S.recorded[i]}−${S.counted[i]}| ÷ ${S.recorded[i]} = <span class="fval">${v.toFixed(3)}</span>`).join('<br>');
   document.getElementById('f-box').innerHTML=`IA = (1/${N_TRIALS}) × (${tias.map(v=>`<span class="fval">${v.toFixed(3)}</span>`).join(' + ')})<br>= (${tias.map(v=>v.toFixed(3)).join(' + ')}) ÷ ${N_TRIALS}<br><strong style="color:var(--cyan);font-size:15px">= ${ia.toFixed(3)}</strong><br><br><span style="font-size:11px;color:var(--text-mid)">${termLines}</span>`;
 
-  show('hb-result');
-  if(goToCombined){
-    // 「統合結果を見る」ボタンを付与
-    const existing=document.getElementById('btn-go-combined');
-    if(!existing){
-      const btn=document.createElement('button');btn.id='btn-go-combined';
-      btn.className='next-test-btn';btn.textContent='🔲 内受容覚タイプを見る →';
-      btn.style.marginTop='0';
-      btn.addEventListener('click',showCombinedResult);
-      const retryBtn=document.getElementById('btn-retry-hb');
-      retryBtn.parentNode.insertBefore(btn,retryBtn);
-    }else{existing.style.display='block';}
+  // モードに応じてボタン表示切り替え
+  const goCombinedBtn=document.getElementById('btn-go-combined');
+  const retryHbBtn=document.getElementById('btn-retry-hb');
+  const toModeHbBtn=document.getElementById('btn-to-mode-hb');
+  if(window.appMode==='both'){
+    goCombinedBtn.style.display='block';
+    retryHbBtn.style.display='none';
+    toModeHbBtn.style.display='none';
+  } else {
+    goCombinedBtn.style.display='none';
+    retryHbBtn.style.display='block';
+    toModeHbBtn.style.display='block';
   }
+  show('hb-result');
 }
 document.getElementById('btn-retry-hb').addEventListener('click',()=>{S=newHBState();show('home-hb');});
+document.getElementById('btn-go-combined').addEventListener('click',showCombinedResult);
+document.getElementById('btn-to-mode-hb').addEventListener('click',()=>{resetAll();show('mode-select');});
 
 // ========== 4タイプ判定 ==========
 const TYPES={
@@ -1379,7 +1433,9 @@ function resetAll(){
   clearInterval(S.ticker);S=newHBState();
   maiaAnswers=new Array(TOTAL).fill(null);currentQ=0;
   maiaScoresData=null;iaResult=null;
-  const gbtn=document.getElementById('btn-go-combined');if(gbtn)gbtn.style.display='none';
+  // ボタン状態リセット
+  const ids=['btn-go-combined','btn-retry-hb','btn-to-mode-hb','btn-retry-maia','btn-to-mode-maia','btn-next-to-hb'];
+  ids.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='';});
 }
 
 // ========== ユーティリティ ==========
